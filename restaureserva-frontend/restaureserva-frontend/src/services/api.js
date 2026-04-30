@@ -36,6 +36,22 @@ export const login = (datos) =>
     body: JSON.stringify(datos),
   }).then(handleResponse);
 
+// Solicita recuperación de contraseña (ruta pública, sin token)
+export const recuperarPassword = (email) =>
+  fetch(`${BASE_URL}/auth/recuperar-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  }).then(handleResponse);
+
+// Cambia la contraseña del usuario autenticado
+export const cambiarPassword = (contrasenaActual, nuevaContrasena) =>
+  fetch(`${BASE_URL}/auth/cambiar-password`, {
+    method: 'PUT',
+    headers: getHeaders(),
+    body: JSON.stringify({ contrasenaActual, nuevaContrasena }),
+  }).then(handleResponse);
+
 // ================================
 // RESERVAS
 // ================================

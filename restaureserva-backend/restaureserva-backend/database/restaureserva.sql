@@ -1,169 +1,108 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Servidor: 127.0.0.1
--- Tiempo de generación: 13-04-2026 a las 22:13:13
--- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.2.12
+-- ============================================================
+-- restaureserva.sql
+-- Script completo para crear la base de datos de RestauReserva.
+-- Importar en phpMyAdmin antes de arrancar el backend.
+-- ============================================================
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
+CREATE DATABASE IF NOT EXISTS restaureserva
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 
+USE restaureserva;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+-- ============================================================
+-- TABLA: usuarios
+-- ============================================================
+CREATE TABLE IF NOT EXISTS usuarios (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombre          VARCHAR(100)  NOT NULL,
+    apellidos       VARCHAR(150)  NOT NULL,
+    email           VARCHAR(150)  NOT NULL UNIQUE,
+    contrasena      VARCHAR(255)  NOT NULL,
+    telefono        VARCHAR(20),
+    rol             ENUM('CLIENTE','EMPLEADO','ADMIN') NOT NULL DEFAULT 'CLIENTE',
+    fecha_registro  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    activo          TINYINT(1)   NOT NULL DEFAULT 1
+);
 
---
--- Base de datos: `restaureserva`
---
+-- ============================================================
+-- TABLA: mesas
+-- ============================================================
+CREATE TABLE IF NOT EXISTS mesas (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    numero      INT NOT NULL UNIQUE,
+    capacidad   INT NOT NULL,
+    ubicacion   ENUM('INTERIOR','TERRAZA') NOT NULL DEFAULT 'INTERIOR',
+    activa      TINYINT(1) NOT NULL DEFAULT 1
+);
 
--- --------------------------------------------------------
+-- ============================================================
+-- TABLA: horarios
+-- ============================================================
+CREATE TABLE IF NOT EXISTS horarios (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    dia_semana      VARCHAR(20) NOT NULL,
+    hora_apertura   TIME NOT NULL,
+    hora_cierre     TIME NOT NULL,
+    activo          TINYINT(1) NOT NULL DEFAULT 1
+);
 
---
--- Estructura de tabla para la tabla `horarios`
---
+-- ============================================================
+-- TABLA: reservas
+-- ============================================================
+CREATE TABLE IF NOT EXISTS reservas (
+    id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
+    fecha               DATE        NOT NULL,
+    hora                TIME        NOT NULL,
+    numero_comensales   INT         NOT NULL,
+    estado              ENUM('PENDIENTE','CONFIRMADA','CANCELADA') NOT NULL DEFAULT 'PENDIENTE',
+    observaciones       TEXT,
+    fecha_creacion      DATETIME    DEFAULT CURRENT_TIMESTAMP,
+    id_usuario          BIGINT      NOT NULL,
+    id_mesa             BIGINT,
+    CONSTRAINT fk_reserva_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id),
+    CONSTRAINT fk_reserva_mesa    FOREIGN KEY (id_mesa)    REFERENCES mesas(id)
+);
 
-CREATE TABLE `horarios` (
-  `id` bigint(20) NOT NULL,
-  `activo` bit(1) NOT NULL,
-  `dia_semana` varchar(20) NOT NULL,
-  `hora_apertura` time(6) NOT NULL,
-  `hora_cierre` time(6) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+-- ============================================================
+-- DATOS DE EJEMPLO
+-- ============================================================
 
--- --------------------------------------------------------
+-- Usuarios (contraseñas encriptadas con BCrypt, todas son "123456")
+INSERT INTO usuarios (nombre, apellidos, email, contrasena, telefono, rol) VALUES
+('Admin',    'RestauReserva', 'admin@restaureserva.com',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '600000001', 'ADMIN'),
+('Carlos',   'López García',  'empleado@restaureserva.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '600000002', 'EMPLEADO'),
+('Pablo',    'Gutiérrez',     'pablo@test.com',             '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '600000003', 'CLIENTE'),
+('María',    'Sánchez Ruiz',  'maria@test.com',             '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '600000004', 'CLIENTE');
 
---
--- Estructura de tabla para la tabla `mesas`
---
+-- Mesas
+INSERT INTO mesas (numero, capacidad, ubicacion) VALUES
+(1,  2,  'INTERIOR'),
+(2,  2,  'INTERIOR'),
+(3,  4,  'INTERIOR'),
+(4,  4,  'INTERIOR'),
+(5,  4,  'INTERIOR'),
+(6,  6,  'INTERIOR'),
+(7,  6,  'INTERIOR'),
+(8,  8,  'INTERIOR'),
+(9,  2,  'TERRAZA'),
+(10, 4,  'TERRAZA'),
+(11, 4,  'TERRAZA'),
+(12, 6,  'TERRAZA');
 
-CREATE TABLE `mesas` (
-  `id` bigint(20) NOT NULL,
-  `activa` bit(1) NOT NULL,
-  `capacidad` int(11) NOT NULL,
-  `numero` int(11) NOT NULL,
-  `ubicacion` enum('INTERIOR','TERRAZA') NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+-- Horarios (lunes a domingo, cerrado domingos)
+INSERT INTO horarios (dia_semana, hora_apertura, hora_cierre, activo) VALUES
+('lunes',     '13:00', '23:00', 1),
+('martes',    '13:00', '23:00', 1),
+('miércoles', '13:00', '23:00', 1),
+('jueves',    '13:00', '23:30', 1),
+('viernes',   '13:00', '00:00', 1),
+('sábado',    '12:30', '00:00', 1),
+('domingo',   '00:00', '00:00', 0);  -- cerrado
 
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `reservas`
---
-
-CREATE TABLE `reservas` (
-  `id` bigint(20) NOT NULL,
-  `estado` enum('PENDIENTE','CONFIRMADA','CANCELADA') NOT NULL,
-  `fecha` date NOT NULL,
-  `fecha_creacion` datetime(6) DEFAULT NULL,
-  `hora` time(6) NOT NULL,
-  `numero_comensales` int(11) NOT NULL,
-  `observaciones` text DEFAULT NULL,
-  `id_mesa` bigint(20) DEFAULT NULL,
-  `id_usuario` bigint(20) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `usuarios`
---
-
-CREATE TABLE `usuarios` (
-  `id` bigint(20) NOT NULL,
-  `activo` bit(1) NOT NULL,
-  `apellidos` varchar(150) NOT NULL,
-  `contrasena` varchar(255) NOT NULL,
-  `email` varchar(150) NOT NULL,
-  `fecha_registro` datetime(6) DEFAULT NULL,
-  `nombre` varchar(100) NOT NULL,
-  `rol` enum('CLIENTE','EMPLEADO','ADMIN') NOT NULL,
-  `telefono` varchar(20) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `usuarios`
---
-
-INSERT INTO `usuarios` (`id`, `activo`, `apellidos`, `contrasena`, `email`, `fecha_registro`, `nombre`, `rol`, `telefono`) VALUES
-(1, b'1', 'Esteve', '$2a$10$fHhqxGcdo5IQgT.LQVX2gelyej8TbyNGGbPIv4.ONwPdPGXy3lQsm', 'hola@cesur.es', '2026-04-13 22:09:07.000000', 'Pablo', 'CLIENTE', '2345235235');
-
---
--- Índices para tablas volcadas
---
-
---
--- Indices de la tabla `horarios`
---
-ALTER TABLE `horarios`
-  ADD PRIMARY KEY (`id`);
-
---
--- Indices de la tabla `mesas`
---
-ALTER TABLE `mesas`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `UK_j0e0hutvqcecq56ogqll8feqw` (`numero`);
-
---
--- Indices de la tabla `reservas`
---
-ALTER TABLE `reservas`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `FKkten71hh8s2e3x68n5pj55wqm` (`id_mesa`),
-  ADD KEY `FKhjryje6u1cr0d4dubad1jja6` (`id_usuario`);
-
---
--- Indices de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `UK_kfsp0s1tflm1cwlj8idhqsad0` (`email`);
-
---
--- AUTO_INCREMENT de las tablas volcadas
---
-
---
--- AUTO_INCREMENT de la tabla `horarios`
---
-ALTER TABLE `horarios`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `mesas`
---
-ALTER TABLE `mesas`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `reservas`
---
-ALTER TABLE `reservas`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
---
--- Restricciones para tablas volcadas
---
-
---
--- Filtros para la tabla `reservas`
---
-ALTER TABLE `reservas`
-  ADD CONSTRAINT `FKhjryje6u1cr0d4dubad1jja6` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id`),
-  ADD CONSTRAINT `FKkten71hh8s2e3x68n5pj55wqm` FOREIGN KEY (`id_mesa`) REFERENCES `mesas` (`id`);
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+-- Reservas de ejemplo
+INSERT INTO reservas (fecha, hora, numero_comensales, estado, observaciones, id_usuario, id_mesa) VALUES
+(DATE_ADD(CURDATE(), INTERVAL 2 DAY),  '14:00', 2, 'CONFIRMADA', 'Aniversario',           3, 1),
+(DATE_ADD(CURDATE(), INTERVAL 3 DAY),  '21:00', 4, 'PENDIENTE',  'Sin gluten',            3, 3),
+(DATE_ADD(CURDATE(), INTERVAL 5 DAY),  '14:30', 6, 'PENDIENTE',  NULL,                    4, 6),
+(DATE_ADD(CURDATE(), INTERVAL -3 DAY), '20:00', 2, 'CANCELADA',  'Cancelada por cliente', 4, 2);
